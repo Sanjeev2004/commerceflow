@@ -24,7 +24,9 @@ services:
       - key: ADMIN_EMAIL
         value: admin@example.com
       - key: ADMIN_PASSWORD
-        value: Demo-admin-pass-123
+        generateValue: true
+      - key: TRUST_FORWARDED
+        value: "true"
 
   - type: keyvalue
     name: commerceflow-redis

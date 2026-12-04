@@ -224,6 +224,7 @@
       </div>
 
       <div id="ordersTabContent">
+        <p class="text-xs text-slate-400 mb-3" id="ordersCountLabel"></p>
         <div id="ordersList" class="flex flex-col gap-3"></div>
       </div>
 
@@ -460,11 +461,22 @@ Client -> Gateway (:8080)
       }[ch]));
     }
 
+    function storedJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return fallback;
+        return JSON.parse(raw);
+      } catch (err) {
+        return fallback;
+      }
+    }
+
+    const storedCart = storedJson('cf_cart', []);
     const API = {
       base: window.location.origin,
       token: localStorage.getItem('cf_token') || '',
-      user: JSON.parse(localStorage.getItem('cf_user') || 'null'),
-      cart: JSON.parse(localStorage.getItem('cf_cart') || '[]'),
+      user: storedJson('cf_user', null),
+      cart: Array.isArray(storedCart) ? storedCart : [],
       products: [],
 
       async request(method, path, body = null, key = null) {
@@ -484,7 +496,9 @@ Client -> Gateway (:8080)
 
           if (!res.ok) {
             const errorMsg = data && data.detail ? data.detail : (data && data.message ? data.message : `HTTP ${res.status}`);
-            throw new Error(errorMsg);
+            const error = new Error(errorMsg);
+            error.status = res.status;
+            throw error;
           }
           return data;
         } catch (err) {
@@ -570,7 +584,10 @@ Client -> Gateway (:8080)
         const path = category ? `/api/products?category=${encodeURIComponent(category)}` : '/api/products';
         const res = await API.request('GET', path);
         API.products = res.content || [];
-        label.innerText = `Showing ${API.products.length} products`;
+        const total = Number.isFinite(res.totalElements) ? res.totalElements : API.products.length;
+        label.innerText = total === API.products.length
+          ? `Showing ${API.products.length} products`
+          : `Showing ${API.products.length} of ${total} products`;
         renderProducts(API.products);
       } catch (err) {
         label.innerText = 'Failed to load catalog';
@@ -751,10 +768,11 @@ Client -> Gateway (:8080)
       try {
         let order;
         try {
-          // Checkout directly via Cart API
           order = await API.request('POST', '/api/cart/checkout', { paymentMode }, idempotencyKey);
-        } catch (_) {
-          // Fallback to direct Order API
+        } catch (err) {
+          // A 4xx is a real rejection (empty cart, bad quantity, reused key). Retrying /api/orders would hide it.
+          // 5xx or a dropped connection can still place the same request directly; the idempotency key keeps that to one order.
+          if (err.status && err.status < 500) throw err;
           const items = API.cart.map(c => ({ productId: c.productId, quantity: c.quantity }));
           order = await API.request('POST', '/api/orders', { items, paymentMode }, idempotencyKey);
         }
@@ -864,9 +882,12 @@ Client -> Gateway (:8080)
     async function loadOrders() {
       if (!API.token) return;
       try {
-        const orders = await API.request('GET', '/api/orders?page=0&size=10');
+        const page = await API.request('GET', '/api/orders?page=0&size=10');
+        const orders = page.content || [];
         const list = document.getElementById('ordersList');
-        if (!orders || orders.length === 0) {
+        const total = Number.isFinite(page.totalElements) ? page.totalElements : orders.length;
+        document.getElementById('ordersCountLabel').innerText = total === 0 ? '' : `Showing ${orders.length} of ${total}`;
+        if (orders.length === 0) {
           list.innerHTML = `<div class="p-6 text-center text-slate-500 text-xs">No orders placed yet.</div>`;
           return;
         }
@@ -874,12 +895,12 @@ Client -> Gateway (:8080)
           <div class="p-4 rounded-xl glass-card flex items-center justify-between gap-4">
             <div>
               <div class="flex items-center gap-2">
-                <span class="font-mono text-xs text-white font-bold">${o.id}</span>
+                <span class="font-mono text-xs text-white font-bold">${esc(o.id)}</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   o.state === 'CONFIRMED' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
                   o.state === 'CANCELLED' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
                   'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                }">${o.state}</span>
+                }">${esc(o.state)}</span>
               </div>
               <p class="text-xs text-slate-400 mt-1">${new Date(o.createdAt).toLocaleString()} • ${o.items ? o.items.length : 0} items</p>
             </div>
@@ -921,9 +942,10 @@ Client -> Gateway (:8080)
       if (!API.token || !API.user || API.user.role !== 'ADMIN') return;
       try {
         const path = state ? `/api/orders/admin?state=${encodeURIComponent(state)}` : '/api/orders/admin';
-        const orders = await API.request('GET', path);
+        const page = await API.request('GET', path);
+        const orders = page.content || [];
         const list = document.getElementById('adminOrdersList');
-        if (!orders || orders.length === 0) {
+        if (orders.length === 0) {
           list.innerHTML = `<div class="p-6 text-center text-slate-500 text-xs">No orders found matching filter.</div>`;
           return;
         }
@@ -931,13 +953,13 @@ Client -> Gateway (:8080)
           <div class="p-4 rounded-xl glass-card flex items-center justify-between gap-4">
             <div>
               <div class="flex items-center gap-2">
-                <span class="font-mono text-xs text-white font-bold">${o.id}</span>
+                <span class="font-mono text-xs text-white font-bold">${esc(o.id)}</span>
                 <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   o.state === 'CONFIRMED' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' :
                   o.state === 'CANCELLED' ? 'bg-rose-500/20 text-rose-400 border border-rose-500/30' :
                   'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                }">${o.state}</span>
-                <span class="text-[10px] font-mono text-slate-400">User: ${o.userId.substring(0,8)}...</span>
+                }">${esc(o.state)}</span>
+                <span class="text-[10px] font-mono text-slate-400">User: ${esc(String(o.userId).substring(0,8))}...</span>
               </div>
               <p class="text-xs text-slate-400 mt-1">${new Date(o.createdAt).toLocaleString()} • ${o.items ? o.items.length : 0} items ${o.cancellationReason ? '• Reason: ' + esc(o.cancellationReason) : ''}</p>
             </div>

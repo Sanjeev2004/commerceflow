@@ -4,7 +4,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: auth_db
     ports: ['5433:5432']
     healthcheck:
@@ -18,7 +18,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: product_db
     ports: ['5434:5432']
     healthcheck:
@@ -32,7 +32,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: inventory_db
     ports: ['5435:5432']
     healthcheck:
@@ -46,7 +46,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: order_db
     ports: ['5436:5432']
     healthcheck:
@@ -60,7 +60,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: payment_db
     ports: ['5437:5432']
     healthcheck:
@@ -74,7 +74,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: notification_db
     ports: ['5438:5432']
     healthcheck:
@@ -88,7 +88,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: search_db
     ports: ['5439:5432']
     healthcheck:
@@ -157,8 +157,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-auth:5432/auth_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
@@ -178,8 +178,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-product:5432/product_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -198,8 +198,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-inventory:5432/inventory_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -217,8 +217,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-order:5432/order_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       PRODUCT_URL: http://product-service:8082
@@ -238,8 +238,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-payment:5432/payment_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -257,8 +257,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-search:5432/search_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ELASTICSEARCH_URL: http://elasticsearch:9200
@@ -279,8 +279,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres-notification:5432/notification_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -296,7 +296,8 @@ services:
       args: { SERVICE: gateway }
     ports: ['8080:8080', '9080:9090']
     environment:
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      TRUST_FORWARDED: "false"
       REDIS_HOST: redis
       AUTH_URL: http://auth-service:8081
       PRODUCT_URL: http://product-service:8082

@@ -9,7 +9,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
       POSTGRES_DB: commerce_master
     ports: ['5432:5432']
     volumes:
@@ -80,8 +80,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/auth_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
@@ -101,8 +101,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/product_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -121,8 +121,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/inventory_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -140,8 +140,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/order_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       PRODUCT_URL: http://product-service:8082
@@ -161,8 +161,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/payment_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -180,8 +180,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/search_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ELASTICSEARCH_URL: http://elasticsearch:9200
@@ -202,8 +202,8 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/notification_db
       POSTGRES_USER: commerce
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme}
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       MANAGEMENT_SERVER_PORT: 9090
@@ -219,7 +219,8 @@ services:
       args: { SERVICE: gateway }
     ports: ['8080:8080', '9080:9090']
     environment:
-      JWT_SECRET: ${JWT_SECRET:-please-change-this-to-a-long-random-string!!}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      TRUST_FORWARDED: "false"
       REDIS_HOST: redis
       AUTH_URL: http://auth-service:8081
       PRODUCT_URL: http://product-service:8082

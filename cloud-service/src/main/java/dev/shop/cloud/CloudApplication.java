@@ -84,6 +84,7 @@ public final class CloudApplication {
         if (redis.password() != null) props.put("spring.data.redis.password", redis.password());
         app.setDefaultProperties(props);
         app.run("--server.port=" + port,
+                "--commerce.gateway.trust-forwarded=" + System.getenv().getOrDefault("TRUST_FORWARDED", "true"),
                 "--spring.main.web-application-type=reactive",
                 "--spring.main.banner-mode=off",
                 "--management.server.port=0",

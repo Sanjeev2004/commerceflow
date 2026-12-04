@@ -24,3 +24,7 @@ mvn -B -ntp -pl integration-tests verify '-Dit.test=SearchAndNotificationIT#sear
 ```
 
 The local infrastructure used Podman under WSL; the Java applications ran on Windows with constrained heaps. The source-building Dockerfile and GitHub Actions workflow were added but were not executed end to end in this environment. Grafana dashboard provisioning was added; visual rendering was not checked.
+
+## December 4, 2026
+
+`mvn -B -ntp verify -DskipITs` passed **38** unit tests with JDK 21.0.13 and Maven 3.8.7. That run did not start Docker, so the Compose integration cases, the storefront in a browser, and the Render blueprint were not exercised. GitHub Actions was not executed from this environment. The September 12 integration record above still stands as the last recorded black-box run; it was not repeated.
