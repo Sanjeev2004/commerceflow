@@ -3,7 +3,8 @@
 
 @baseUrl = http://localhost:8080
 @adminEmail = admin@example.com
-@adminPassword = Admin-Secret-Pass-123!
+# Same value as ADMIN_PASSWORD in .env. The example file uses a local placeholder.
+@adminPassword = change-this-admin-password
 @customerEmail = test-customer@example.com
 @customerPassword = Customer-Secret-Pass-123!
 
@@ -227,6 +228,7 @@ Content-Type: application/json
 }
 
 ### List Customer Orders
+# Response: { "content": [ ... ], "page": 0, "size": 10, "totalElements": 0 }
 GET {{baseUrl}}/api/orders?page=0&size=10
 Authorization: Bearer {{customerToken}}
 

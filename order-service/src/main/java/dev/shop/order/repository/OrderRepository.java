@@ -29,12 +29,38 @@ public class OrderRepository {
     }
     public void reason(UUID id,String reason) { jdbc.update("UPDATE orders SET cancellation_reason=?,updated_at=now() WHERE id=?",reason,id); }
     private void history(UUID id,OrderState state) { jdbc.update("INSERT INTO order_transitions(order_id,state) VALUES (?,?)",id,state.name()); }
-    public View view(Stored order) { return new View(order.id(),order.userId(),order.state(),order.data().total(),order.data().lines(),order.reason(),order.createdAt(),order.updatedAt(),jdbc.query("SELECT state FROM order_transitions WHERE order_id=? ORDER BY id",(r,n)->r.getString(1),order.id())); }
-    public List<View> list(UUID userId,int page,int size) { return jdbc.query("SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC,id LIMIT ? OFFSET ?",row(),userId,size,(long)page*size).stream().map(this::view).toList(); }
+    public View view(Stored order) {
+        return toView(order, jdbc.query("SELECT state FROM order_transitions WHERE order_id=? ORDER BY id",(r,n)->r.getString(1),order.id()));
+    }
+    public long count(UUID userId) { return count("SELECT count(*) FROM orders WHERE user_id=?", userId); }
+    public long countAll(String state) {
+        if (state != null && !state.isBlank()) return count("SELECT count(*) FROM orders WHERE state=?", state);
+        return count("SELECT count(*) FROM orders");
+    }
+    public List<View> list(UUID userId,int page,int size) {
+        return withHistory(jdbc.query("SELECT * FROM orders WHERE user_id=? ORDER BY created_at DESC,id LIMIT ? OFFSET ?",row(),userId,size,(long)page*size));
+    }
     public List<View> listAll(String state, int page, int size) {
         if (state != null && !state.isBlank()) {
-            return jdbc.query("SELECT * FROM orders WHERE state=? ORDER BY created_at DESC,id LIMIT ? OFFSET ?", row(), state, size, (long)page*size).stream().map(this::view).toList();
+            return withHistory(jdbc.query("SELECT * FROM orders WHERE state=? ORDER BY created_at DESC,id LIMIT ? OFFSET ?", row(), state, size, (long)page*size));
         }
-        return jdbc.query("SELECT * FROM orders ORDER BY created_at DESC,id LIMIT ? OFFSET ?", row(), size, (long)page*size).stream().map(this::view).toList();
+        return withHistory(jdbc.query("SELECT * FROM orders ORDER BY created_at DESC,id LIMIT ? OFFSET ?", row(), size, (long)page*size));
+    }
+    private long count(String sql, Object... args) {
+        Long count = jdbc.queryForObject(sql, Long.class, args);
+        return count == null ? 0 : count;
+    }
+    private List<View> withHistory(List<Stored> rows) {
+        if (rows.isEmpty()) return List.of();
+        var ids = rows.stream().map(Stored::id).toList();
+        var history = new HashMap<UUID, List<String>>();
+        String placeholders = String.join(",", Collections.nCopies(ids.size(), "?"));
+        jdbc.query("SELECT order_id, state FROM order_transitions WHERE order_id IN (" + placeholders + ") ORDER BY id", rs -> {
+            history.computeIfAbsent(rs.getObject("order_id", UUID.class), ignored -> new ArrayList<>()).add(rs.getString("state"));
+        }, ids.toArray());
+        return rows.stream().map(order -> toView(order, history.getOrDefault(order.id(), List.of()))).toList();
+    }
+    private View toView(Stored order, List<String> history) {
+        return new View(order.id(),order.userId(),order.state(),order.data().total(),order.data().lines(),order.reason(),order.createdAt(),order.updatedAt(),history);
     }
 }

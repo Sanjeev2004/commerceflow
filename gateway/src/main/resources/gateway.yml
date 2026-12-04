@@ -51,6 +51,9 @@ spring:
         - id: notifications
           uri: ${NOTIFICATION_URL:http://localhost:8087}
           predicates: [Path=/api/notifications/**]
+commerce:
+  gateway:
+    trust-forwarded: ${TRUST_FORWARDED:false}
 management:
   server:
     port: 9090

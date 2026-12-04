@@ -10,12 +10,13 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.RedisConnectionFailureException;
 import org.springframework.data.redis.core.HashOperations;
 import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.script.RedisScript;
 import org.springframework.http.HttpStatus;
 
 import java.math.BigDecimal;
-import java.time.Duration;
 import java.time.Instant;
 import java.util.*;
 
@@ -35,7 +36,7 @@ class CartServiceTest {
 
     @BeforeEach
     void setup() {
-        when(redis.opsForHash()).thenReturn(hashOps);
+        lenient().when(redis.opsForHash()).thenReturn(hashOps);
         cart = new CartService(redis, products, orders);
     }
 
@@ -68,16 +69,16 @@ class CartServiceTest {
     }
 
     @Test
-    void addItemIncrementsRedisAndRefreshesTtl() {
+    void addItemAppliesTheQuantityCapInOneRedisCall() {
         var userId = UUID.randomUUID();
         var productId = UUID.randomUUID();
         when(products.quote(productId)).thenReturn(new ProductClient.Quote(productId, "KB-1", "Keyboard", BigDecimal.valueOf(50.00), true));
         when(hashOps.entries("cart:" + userId)).thenReturn(Map.of(productId.toString(), "1"));
+        when(redis.execute(any(RedisScript.class), anyList(), any(), any(), any(), any())).thenReturn(1L);
 
         var result = cart.addItem(userId, new AddItem(productId, 1));
 
-        verify(hashOps).increment("cart:" + userId, productId.toString(), 1);
-        verify(redis).expire(eq("cart:" + userId), any(Duration.class));
+        verify(redis).execute(any(RedisScript.class), eq(List.of("cart:" + userId)), eq(productId.toString()), eq("1"), eq("1000"), any());
         assertEquals(1, result.items().size());
     }
 
@@ -86,12 +87,12 @@ class CartServiceTest {
         var userId = UUID.randomUUID();
         var productId = UUID.randomUUID();
         when(products.quote(productId)).thenReturn(new ProductClient.Quote(productId, "KB-1", "Keyboard", BigDecimal.valueOf(50.00), true));
-        when(hashOps.get("cart:" + userId, productId.toString())).thenReturn("1000");
+        when(redis.execute(any(RedisScript.class), anyList(), any(), any(), any(), any())).thenReturn(-1L);
 
         var ex = assertThrows(ApiException.class, () -> cart.addItem(userId, new AddItem(productId, 1)));
 
         assertEquals(HttpStatus.BAD_REQUEST, ex.status());
-        verify(hashOps, never()).increment(anyString(), anyString(), anyLong());
+        verify(hashOps, never()).increment(anyString(), any(), anyLong());
     }
 
     @Test
@@ -117,5 +118,45 @@ class CartServiceTest {
         assertNotNull(result);
         verify(orders).create(eq(userId), eq("key-12345"), any(OrderDtos.Create.class));
         verify(redis).delete("cart:" + userId);
+    }
+
+    @Test
+    void checkoutReturnsTheOrderWhenClearingTheCartFails() {
+        var userId = UUID.randomUUID();
+        var productId = UUID.randomUUID();
+        when(hashOps.entries("cart:" + userId)).thenReturn(Map.of(productId.toString(), "1"));
+        var mockView = new OrderDtos.View(UUID.randomUUID(), userId, OrderState.CREATED, BigDecimal.TEN, List.of(), null, Instant.now(), Instant.now(), List.of());
+        when(orders.create(eq(userId), eq("key-12345"), any(OrderDtos.Create.class))).thenReturn(mockView);
+        doThrow(new RedisConnectionFailureException("redis down")).when(redis).delete("cart:" + userId);
+
+        var result = cart.checkout(userId, "key-12345", PaymentMode.SUCCESS);
+
+        assertEquals(mockView.id(), result.id());
+    }
+
+    @Test
+    void getCartReportsACatalogOutageInsteadOfAFreeLine() {
+        var userId = UUID.randomUUID();
+        var productId = UUID.randomUUID();
+        when(hashOps.entries("cart:" + userId)).thenReturn(Map.of(productId.toString(), "2"));
+        when(products.quote(productId)).thenThrow(new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "Catalog unavailable"));
+
+        var ex = assertThrows(ApiException.class, () -> cart.getCart(userId));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, ex.status());
+    }
+
+    @Test
+    void getCartMarksAMissingProductUnavailable() {
+        var userId = UUID.randomUUID();
+        var productId = UUID.randomUUID();
+        when(hashOps.entries("cart:" + userId)).thenReturn(Map.of(productId.toString(), "2"));
+        when(products.quote(productId)).thenThrow(ApiException.notFound("Product unavailable"));
+
+        var result = cart.getCart(userId);
+
+        assertFalse(result.items().get(0).active());
+        assertEquals(0, result.subtotal().compareTo(BigDecimal.ZERO));
+        assertEquals(2, result.totalQuantity());
     }
 }
